@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Магический To-Do список</title>
+  <style>
+    :root {
+      --gold: #f5c542;
+      --gold-soft: #ffdf76;
+      --red: #e74c3c;
+      --green: #2ecc71;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body.theme-dark {
+      background: radial-gradient(circle at top, #004080, #000814 55%, #000000 100%);
+      color: #f5f5f5;
+    }
+
+    body.theme-light {
+      background: linear-gradient(135deg, #e6f0ff, #f9fbff);
+      color: #1c2333;
+    }
+
+    .app {
+      margin-top: 50px;
+      width: 100%;
+      max-width: 480px;
+      padding: 24px 24px 28px;
+      border-radius: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: background 0.3s ease, border 0.3s ease;
+    }
+
+    body.theme-dark .app {
+      background: rgba(0, 7, 30, 0.88);
+    }
+
+    body.theme-light .app {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(0, 51, 102, 0.14);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .app-title-block {
+      flex: 1;
+    }
+
+    .app-title {
+      font-size: 22px;
+      margin: 0 0 4px;
+    }
+
+    .app-subtitle {
+      font-size: 13px;
+      margin: 0;
+      opacity: 0.8;
+    }
+
+    .theme-toggle {
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.25);
+      color: #f5f5f5;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease, color 0.2s ease, border 0.2s ease;
+    }
+
+    body.theme-light .theme-toggle {
+      background: rgba(0, 51, 102, 0.06);
+      color: #1c2333;
+      border-color: rgba(0, 51, 102, 0.25);
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .theme-toggle span {
+      font-size: 14px;
+    }
+
+    .tracker {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 0.3s ease, border 0.3s ease;
+    }
+
+    body.theme-light .tracker {
+      background: rgba(0, 51, 102, 0.04);
+      border-color: rgba(0, 51, 102, 0.18);
+    }
+
+    .tracker-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tracker-item {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .tracker-magic {
+      font-size: 12px;
+      opacity: 0.8;
+      font-style: italic;
+    }
+
+    .tracker-highlight {
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    body.theme-light .tracker-highlight {
+      color: #d19b20;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-row input,
+    .input-row select {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(0, 0, 0, 0.25);
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+      transition: border 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .input-row input {
+      flex: 1.6;
+    }
+
+    .input-row select {
+      flex: 1;
+    }
+
+    body.theme-light .input-row input,
+    body.theme-light .input-row select {
+      background: #f4f6fb;
+      color: #1c2333;
+      border-color: rgba(0, 51, 102, 0.22);
+    }
+
+    .input-row input::placeholder {
+      color: #b7c4d6;
+    }
+
+    body.theme-light .input-row input::placeholder {
+      color: #7c8796;
+    }
+
+    .input-row button {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+      color: #1a1a1a;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .input-row button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 14px;
+      transition: background 0.2s ease, border 0.2s ease, transform 0.1s ease;
+    }
+
+    body.theme-light li {
+      background: #f6f7fd;
+      border-color: rgba(0, 51, 102, 0.18);
+    }
+
+    li:hover {
+      transform: translateY(-1px);
+    }
+
+    .task-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-text {
+      word-wrap: break-word;
+    }
+
+    .task-text.completed {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      opacity: 0.75;
+    }
+
+    .task-category {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 10px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    body.theme-light .task-category {
+      border-color: rgba(0, 51, 102, 0.35);
+    }
+
+    .task-category.work {
+      background: rgba(46, 204, 113, 0.18);
+    }
+
+    .task-category.home {
+      background: rgba(52, 152, 219, 0.2);
+    }
+
+    .task-category.magic {
+      background: rgba(155, 89, 182, 0.25);
+    }
+
+    .task-category.other {
+      background: rgba(189, 195, 199, 0.25);
+    }
+
+    .task-created {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+
+    .task-buttons {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .small-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f5f5f5;
+      transition: background 0.1s ease, transform 0.05s ease;
+      white-space: nowrap;
+    }
+
+    body.theme-light .small-btn {
+      background: rgba(0, 51, 102, 0.1);
+      color: #1c2333;
+    }
+
+    .small-btn.done {
+      background: rgba(46, 204, 113, 0.32);
+    }
+
+    body.theme-light .small-btn.done {
+      background: rgba(46, 204, 113, 0.25);
+    }
+
+    .small-btn.edit {
+      background: rgba(155, 89, 182, 0.35);
+    }
+
+    body.theme-light .small-btn.edit {
+      background: rgba(155, 89, 182, 0.25);
+    }
+
+    .small-btn.delete {
+      background: rgba(231, 76, 60, 0.4);
+    }
+
+    body.theme-light .small-btn.delete {
+      background: rgba(231, 76, 60, 0.25);
+      color: #8b1f14;
+    }
+
+    .small-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .small-btn.delete:hover {
+      background: rgba(231, 76, 60, 0.7);
+      color: #fff;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 11px;
+      opacity: 0.75;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="theme-dark">
+  <div class="app">
+    <div class="app-header">
+      <div class="app-title-block">
+        <h1 class="app-title">Мой магический список дел</h1>
+        <p class="app-subtitle">Запиши задачи и наблюдай, как растёт твоя сила фокуса ✨</p>
+      </div>
+      <button id="themeToggle" class="theme-toggle">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Ночь</span>
+      </button>
+    </div>
+
+    <div class="tracker">
+      <div class="tracker-top">
+        <div class="tracker-item">
+          Всего дел: <span id="statTotal" class="tracker-highlight">0</span>
+        </div>
+        <div class="tracker-item">
+          Выполнено: <span id="statDone" class="tracker-highlight">0</span>
+        </div>
+        <div class="tracker-item">
+          Магический прогресс: <span id="statPercent" class="tracker-highlight">0%</span>
+        </div>
+      </div>
+      <div id="magicPhrase" class="tracker-magic">
+        Начни с первой маленькой задачи — энергия уже движется в твою сторону ✨
+      </div>
+    </div>
+
+    <div class="input-row">
+      <input
+        id="taskInput"
+        type="text"
+        placeholder="Например: дописать презентацию, позвонить клиенту…"
+      />
+      <select id="categorySelect">
+        <option value="work">Работа</option>
+        <option value="home">Дом</option>
+        <option value="magic">Магия ✨</option>
+        <option value="other">Другое</option>
+      </select>
+      <button id="addBtn">Добавить</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <p class="hint">
+      Подсказка: нажми Enter, чтобы добавить задачу. Категория помогает структурировать энергию дня 🌙
+    </p>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "magic_todo_tasks_v1";
+    const THEME_KEY = "magic_todo_theme_v1";
+
+    const input = document.getElementById("taskInput");
+    const addBtn = document.getElementById("addBtn");
+    const taskList = document.getElementById("taskList");
+    const categorySelect = document.getElementById("categorySelect");
+
+    const statTotal = document.getElementById("statTotal");
+    const statDone = document.getElementById("statDone");
+    const statPercent = document.getElementById("statPercent");
+    const magicPhrase = document.getElementById("magicPhrase");
+
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+
+    let tasks = [];
+
+    function applyTheme(theme) {
+      const body = document.body;
+      if (theme === "light") {
+        body.classList.remove("theme-dark");
+        body.classList.add("theme-light");
+        themeIcon.textContent = "☀️";
+        themeLabel.textContent = "День";
+      } else {
+        body.classList.remove("theme-light");
+        body.classList.add("theme-dark");
+        themeIcon.textContent = "🌙";
+        themeLabel.textContent = "Ночь";
+      }
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function loadTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === "light" || savedTheme === "dark") {
+        applyTheme(savedTheme);
+      } else {
+        applyTheme("dark");
+      }
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const isDark = document.body.classList.contains("theme-dark");
+      applyTheme(isDark ? "light" : "dark");
+    });
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (!data) {
+        tasks = [];
+        return;
+      }
+      try {
+        tasks = JSON.parse(data) || [];
+      } catch (e) {
+        tasks = [];
+      }
+    }
+
+    function formatDateTime(timestamp) {
+      const d = new Date(timestamp);
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${day}.${month} ${hours}:${minutes}`;
+    }
+
+    function getCategoryLabel(category) {
+      switch (category) {
+        case "work":
+          return "Работа";
+        case "home":
+          return "Дом";
+        case "magic":
+          return "Магия ✨";
+        default:
+          return "Другое";
+      }
+    }
+
+    function getCategoryClass(category) {
+      switch (category) {
+        case "work":
+          return "work";
+        case "home":
+          return "home";
+        case "magic":
+          return "magic";
+        default:
+          return "other";
+      }
+    }
+
+    function updateStats() {
+      const total = tasks.length;
+      const done = tasks.filter((t) => t.completed).length;
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      statTotal.textContent = total;
+      statDone.textContent = done;
+      statPercent.textContent = percent + "%";
+
+      let phrase = "";
+      if (total === 0) {
+        phrase = "Начни с одной задачи — даже маленькое действие сдвигает большие процессы ✨";
+      } else if (percent === 0) {
+        phrase = "Все карты в твоих руках. Сделай первый шаг — и энергия дня изменится.";
+      } else if (percent > 0 && percent < 50) {
+        phrase = "Ты уже в пути. Продолжай — фокус усиливает результат.";
+      } else if (percent >= 50 && percent < 100) {
+        phrase = "Больше половины пути пройдено. Вселенная явно на твоей стороне.";
+      } else if (percent === 100) {
+        phrase = "Все задачи закрыты — сегодня твоя магия работает на максимуме 🌟";
+      }
+      magicPhrase.textContent = phrase;
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = "";
+
+      tasks.forEach((task) => {
+        const li = document.createElement("li");
+
+        const main = document.createElement("div");
+        main.className = "task-main";
+
+        const textSpan = document.createElement("span");
+        textSpan.className = "task-text";
+        if (task.completed) {
+          textSpan.classList.add("completed");
+        }
+        textSpan.textContent = task.text;
+
+        const meta = document.createElement("div");
+        meta.className = "task-meta";
+
+        const cat = document.createElement("span");
+        cat.className = "task-category " + getCategoryClass(task.category);
+        cat.textContent = getCategoryLabel(task.category);
+
+        const created = document.createElement("span");
+        created.className = "task-created";
+        created.textContent = "Создано: " + formatDateTime(task.createdAt);
+
+        meta.appendChild(cat);
+        meta.appendChild(created);
+
+        main.appendChild(textSpan);
+        main.appendChild(meta);
+
+        const buttons = document.createElement("div");
+        buttons.className = "task-buttons";
+
+        const doneBtn = document.createElement("button");
+        doneBtn.className = "small-btn done";
+        doneBtn.textContent = task.completed ? "Вернуть" : "Готово";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "small-btn edit";
+        editBtn.textContent = "Изменить";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "small-btn delete";
+        deleteBtn.textContent = "Удалить";
+
+        doneBtn.addEventListener("click", () => {
+          task.completed = !task.completed;
+          saveTasks();
+          renderTasks();
+        });
+
+        editBtn.addEventListener("click", () => {
+          const newText = prompt("Изменить задачу:", task.text);
+          if (newText === null) return; // нажали Отмена
+          const trimmed = newText.trim();
+          if (!trimmed) return; // пустую не сохраняем
+          task.text = trimmed;
+          saveTasks();
+          renderTasks();
+        });
+
+        deleteBtn.addEventListener("click", () => {
+          tasks = tasks.filter((t) => t.id !== task.id);
+          saveTasks();
+          renderTasks();
+        });
+
+        buttons.appendChild(doneBtn);
+        buttons.appendChild(editBtn);
+        buttons.appendChild(deleteBtn);
+
+        li.appendChild(main);
+        li.appendChild(buttons);
+
+        taskList.appendChild(li);
+      });
+
+      updateStats();
+    }
+
+    function addTask() {
+      const text = input.value.trim();
+      const category = categorySelect.value;
+
+      if (!text) return;
+
+      const newTask = {
+        id: Date.now(),
+        text,
+        category: category || "other",
+        completed: false,
+        createdAt: Date.now(),
+      };
+
+      tasks.unshift(newTask);
+      saveTasks();
+      renderTasks();
+
+      input.value = "";
+      input.focus();
+    }
+
+    addBtn.addEventListener("click", addTask);
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        addTask();
+      }
+    });
+
+    loadTheme();
+    loadTasks();
+    renderTasks();
+  </script>
+</body>
+</html>
